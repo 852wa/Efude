@@ -581,8 +581,11 @@ mod tests {
     use efude_core::InkPoint;
     use glam::Vec2;
 
-    fn gpu() -> Option<GpuCover> {
-        match GpuCover::with_new_device() {
+    /// One device for all tests: a driver may refuse to create several at
+    /// once while other programs keep the GPU busy.
+    fn gpu() -> Option<&'static GpuCover> {
+        static GPU: std::sync::OnceLock<Result<GpuCover, String>> = std::sync::OnceLock::new();
+        match GPU.get_or_init(GpuCover::with_new_device) {
             Ok(gpu) => Some(gpu),
             // Only a missing adapter skips; any other error is a bug.
             Err(error) if error == "no GPU adapter" => {
@@ -685,7 +688,7 @@ mod tests {
         let gpu = gpu();
         let mut accelerators: Vec<(&str, &dyn CoverAccelerator)> =
             vec![("cpu cover", &efude_brush::engine::CpuCover)];
-        if let Some(gpu) = &gpu {
+        if let Some(gpu) = gpu {
             accelerators.push(("gpu", gpu));
         }
         for (name, accelerator) in accelerators {
