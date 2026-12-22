@@ -900,6 +900,10 @@ pub struct EfudeApp {
     selection_before_gesture: Option<(bool, Vec<u8>)>,
     filter_settings: filters_ui::FilterSettings,
     filter_dialog: Option<filters_ui::FilterDialog>,
+    /// Files handed over by the command line or another launch.
+    file_receiver: Option<FileReceiver>,
+    /// Files waiting to be opened (see `external.rs`).
+    external_files: Vec<std::path::PathBuf>,
     /// Frames of the loading animation, once decoded (see `busy_overlay`).
     loading_animation: Option<Vec<(egui::TextureHandle, u64)>>,
     loading_decode: Option<std::sync::mpsc::Receiver<Vec<(egui::ColorImage, u64)>>>,
@@ -1319,6 +1323,8 @@ impl Default for EfudeApp {
             brush_rename: None,
             filter_settings: Default::default(),
             filter_dialog: None,
+            file_receiver: None,
+            external_files: Vec::new(),
             busy_since: None,
             loading_animation: None,
             loading_decode: None,
@@ -4699,6 +4705,8 @@ impl EfudeApp {
 }
 impl Drop for EfudeApp {
     fn drop(&mut self) {
+        // From here on another launch must open its files itself.
+        self.file_receiver = None;
         if let (Some(surface), Some(render_state)) = (
             self.gpu_canvas_surface.take(),
             self.gpu_render_state.as_ref(),
@@ -4721,6 +4729,7 @@ impl EfudeApp {
     pub(crate) fn update_ui(&mut self, ctx: &egui::Context) {
         self.sync_tool_change();
         self.tidy_layers();
+        self.open_external_files(ctx);
         let other_dirty_tabs = self
             .dirty_tabs()
             .into_iter()
@@ -5246,6 +5255,7 @@ impl EfudeApp {
                 .into();
         }
         self.layout_ui(ctx);
+        self.drop_overlay(ctx);
         let english = self.language_english;
         egui::Window::new(if english { "Efude Help" } else { "Efude ヘルプ" })
             .open(&mut self.show_help)
@@ -5445,6 +5455,7 @@ mod book;
 mod canvas_view;
 mod comic;
 mod display;
+mod external;
 mod filters_ui;
 mod icons;
 mod layout;
@@ -5452,6 +5463,8 @@ mod panels;
 mod tabs;
 mod vector_edit;
 mod vector_tools;
+
+pub use external::{FileReceiver, FileSender, file_channel};
 
 #[cfg(test)]
 mod golden_tests;

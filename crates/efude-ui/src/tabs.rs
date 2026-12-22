@@ -193,7 +193,7 @@ impl EfudeApp {
             .collect()
     }
 
-    fn tab_path(&self, index: usize) -> Option<&std::path::PathBuf> {
+    pub(crate) fn tab_path(&self, index: usize) -> Option<&std::path::PathBuf> {
         match &self.tabs.slots[index].parked {
             Some(tab) => tab.doc_path.as_ref(),
             None => self.doc_path.as_ref(),

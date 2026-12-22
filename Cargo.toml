@@ -21,7 +21,7 @@ serde = { version = "1", features = ["derive", "rc"] }
 serde_json = "1"
 postcard = { version = "1.1", features = ["alloc", "use-std"] }
 half = "2.7"
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 png = "0.18"
 tempfile = "3"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "bmp", "gif"] }

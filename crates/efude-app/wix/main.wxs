@@ -126,6 +126,12 @@
                                     Icon='EfudeIcon.ico'
                                     IconIndex='0'/>
                             </File>
+                            <!-- Opens .efude files with a double-click. -->
+                            <ProgId Id='Efude.Document' Description='Efude Document' Icon='exe0' IconIndex='0'>
+                                <Extension Id='efude' ContentType='application/x-efude'>
+                                    <Verb Id='open' Command='Open' TargetFile='exe0' Argument='&quot;%1&quot;'/>
+                                </Extension>
+                            </ProgId>
                         </Component>
                     </Directory>
                     <!--
@@ -155,7 +161,8 @@
                     </Component>
                 </Directory>
             </Directory>
-            <Directory Id='CommonProgramsFolder'>
+            <!-- With InstallScope perMachine this is the Start menu of all users. -->
+            <Directory Id='ProgramMenuFolder'>
                 <Directory Id='EfudeProgramMenuFolder' Name='Efude'>
                     <Component Id='EfudeProgramMenuFolderComponent' Guid='*'>
                         <RemoveFolder Id='RemoveEfudeProgramMenuFolder' On='uninstall'/>

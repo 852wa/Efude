@@ -41,7 +41,7 @@ start ("More info" → "Run anyway").
 - **Selection and editing**: rectangle, ellipse, lasso, polygon, magic wand, color range, selection brush and quick mask; move, transform and mesh warp; copy and paste (also images from other apps); flood fill.
 - **Filters**: blur (Gaussian, lens, smooth, motion), sharpen, noise reduction, tone curve, levels, hue/saturation/brightness, color grading, chromatic aberration, mosaic, noise and line width — each with a before/after preview.
 - **Manga**: page setup with bleed and trim, panel splitting, screentones, focus and speed lines, speech balloons with vertical text, and multi-page books with print export.
-- **Files**: the `.efude` format (layers kept), PSD import and export, PNG / JPEG / BMP / GIF import, PNG / JPEG export, automatic backups.
+- **Files**: the `.efude` format (layers kept), PSD import and export, PNG / JPEG / BMP / GIF import, PNG / JPEG export, drag and drop and double-click to open, automatic backups.
 - **Canvas**: exact pixels at every zoom (100% = one screen pixel), a checkerboard behind transparent parts, rotation and flipping, rulers and symmetry, tabs for several documents.
 
 See the [User Guide](docs/USER_GUIDE.md) for how to use it.
@@ -107,7 +107,7 @@ Windows 10 / 11（64ビット）。ペンタブレットは Windows Ink また�
 - **選択と編集**: 矩形・楕円・投げ縄・多角形・自動選択・色域・選択ペン・クイックマスク、移動・変形・メッシュ変形、コピー＆貼り付け（他のアプリの画像も可）、塗りつぶし。
 - **フィルター**: ぼかし（ガウス・レンズ・スムーズ・移動）、シャープ、ノイズ除去、トーンカーブ、レベル補正、色相・彩度・明度、カラーグレーディング、色収差、モザイク、ノイズ、線の太さ。どれも適用前後をプレビューできます。
 - **漫画**: 裁ち落とし・仕上がり線つきの原稿設定、コマ割り、スクリーントーン、集中線・流線、縦書きのフキダシ、複数ページの作品と印刷用書き出し。
-- **ファイル**: `.efude` 形式（レイヤーを保持）、PSDの読み込み・書き出し、PNG / JPEG / BMP / GIFの読み込み、PNG / JPEGの書き出し、自動バックアップ。
+- **ファイル**: `.efude` 形式（レイヤーを保持）、PSDの読み込み・書き出し、PNG / JPEG / BMP / GIFの読み込み、PNG / JPEGの書き出し、ドラッグ＆ドロップやダブルクリックで開く、自動バックアップ。
 - **キャンバス**: どの倍率でも画素をそのまま表示（100%で画面の1ピクセル）、透明部分は市松模様で表示、回転・反転、定規と対称定規、複数ドキュメントのタブ。
 
 使い方は [ユーザーガイド](docs/USER_GUIDE.md) を参照してください。

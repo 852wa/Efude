@@ -17,7 +17,7 @@ impl EfudeApp {
                 } else {
                     "対応するすべて"
                 },
-                &["efude", "psd", "png", "jpg", "jpeg", "bmp", "gif"],
+                &external::DOCUMENT_EXTENSIONS,
             )
             .add_filter("Efude", &["efude"])
             .add_filter("PSD", &["psd"])
