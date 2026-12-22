@@ -93,8 +93,13 @@ fn tip_bilinear(u_in: f32, v_in: f32) -> f32 {
     return top * (1.0 - fy) + bottom * fy;
 }
 
-fn rem_euclid(value: i32, modulus: i32) -> i32 {
-    return ((value % modulus) + modulus) % modulus;
+// Never `%` on a negative number: Vulkan leaves that result undefined, and
+// drivers do differ.
+fn rem_euclid(value: i32, modulus: u32) -> u32 {
+    if (value >= 0) {
+        return u32(value) % modulus;
+    }
+    return modulus - 1u - u32(-(value + 1)) % modulus;
 }
 
 fn grain_noise(x: u32, y: u32, for_grain: bool, center: vec2<f32>) -> f32 {
@@ -113,11 +118,9 @@ fn grain_noise(x: u32, y: u32, for_grain: bool, center: vec2<f32>) -> f32 {
         gy = params.grain_origin_y + s * dx + c * dy;
     }
     if (params.grain_width > 0u) {
-        let w = i32(params.grain_width);
-        let h = i32(params.grain_height);
-        let tx = rem_euclid(i32(floor(gx * scale)), w);
-        let ty = rem_euclid(i32(floor(gy * scale)), h);
-        return texel(params.grain_offset, params.grain_width, u32(tx), u32(ty));
+        let tx = rem_euclid(i32(floor(gx * scale)), params.grain_width);
+        let ty = rem_euclid(i32(floor(gy * scale)), params.grain_height);
+        return texel(params.grain_offset, params.grain_width, tx, ty);
     }
     var ix = i32(x);
     var iy = i32(y);
