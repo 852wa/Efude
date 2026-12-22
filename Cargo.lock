@@ -731,7 +731,7 @@ dependencies = [
 
 [[package]]
 name = "efude"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "efude-brush",
  "efude-canvas",
@@ -745,7 +745,7 @@ dependencies = [
 
 [[package]]
 name = "efude-app"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "eframe",
  "efude-ui",
@@ -758,7 +758,7 @@ dependencies = [
 
 [[package]]
 name = "efude-brush"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "efude-canvas",
  "efude-core",
@@ -773,7 +773,7 @@ dependencies = [
 
 [[package]]
 name = "efude-canvas"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "efude-core",
  "postcard",
@@ -783,7 +783,7 @@ dependencies = [
 
 [[package]]
 name = "efude-comic"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "ab_glyph",
  "glam",
@@ -794,14 +794,14 @@ dependencies = [
 
 [[package]]
 name = "efude-core"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "glam",
 ]
 
 [[package]]
 name = "efude-gpu"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "efude-brush",
  "efude-canvas",
@@ -813,7 +813,7 @@ dependencies = [
 
 [[package]]
 name = "efude-input"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "crossbeam-queue",
  "efude-core",
@@ -825,7 +825,7 @@ dependencies = [
 
 [[package]]
 name = "efude-io"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "efude-canvas",
  "image",
@@ -838,7 +838,7 @@ dependencies = [
 
 [[package]]
 name = "efude-stroke"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "efude-core",
  "glam",
@@ -846,7 +846,7 @@ dependencies = [
 
 [[package]]
 name = "efude-ui"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "eframe",
  "efude-brush",
