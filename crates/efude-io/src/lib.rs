@@ -282,7 +282,7 @@ pub fn load(path: &Path) -> Result<Document, Box<dyn std::error::Error>> {
     }
     {
         let mut entry = z.by_index(0)?;
-        if entry.name() != "mimetype" || entry.compression() != zip::CompressionMethod::Stored {
+        if entry.name()? != "mimetype" || entry.compression() != zip::CompressionMethod::Stored {
             return Err(
                 "invalid .efude container: mimetype must be the first uncompressed entry".into(),
             );

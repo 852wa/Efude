@@ -7,12 +7,13 @@ Efude is an early Windows-first painting application. This guide covers the curr
 
 ## Install
 
-Use the Windows MSI to install Efude through the setup wizard. The portable ZIP can be extracted to a folder and launched with `efude.exe`; it does not need a separate installer. Release downloads include license and third-party notice files.
+Use the Windows MSI to install Efude through the setup wizard. The portable ZIP can be extracted to a folder and launched with `efude.exe`; it does not need a separate installer. The MSI adds Efude to the Start menu and opens `.efude` files with a double-click. Release downloads include license and third-party notice files.
 
 ## Start a drawing
 
 1. Launch Efude and use **New** to create a canvas. Set its pixel dimensions and resolution.
    **File → Open** opens Efude documents, PSD files and images alike (it tells them apart by type). A PNG, JPEG, BMP, or GIF opens as a single raster layer and can then be saved as `.efude`.
+   Files can also be dropped on the window from Explorer, or opened with a double-click or **Open with**: they open as tabs of the Efude that is already running, and a file that is already open is shown instead of opened twice.
 2. Select a brush from the left panel. Set its size and color in the tool controls, then drag on the canvas to draw.
 3. Use the layer panel on the right to add raster layers or folders, change visibility and opacity, reorder or lock layers, and edit masks.
    New layers go just above the selected one. Drag a layer by its row to move it: drop it on the upper or lower edge of another row to put it above or below, or on the middle of a folder row to put it inside that folder (on top of its contents). The picture always stacks in the order the panel shows, top row in front.
@@ -33,7 +34,7 @@ The in-app Help window describes the current shortcuts. Shortcuts can be changed
 - Zoom with the mouse wheel. Move the view with the pan tool, by holding Space, or by dragging with the middle mouse button, anywhere in the canvas area. Canvas rotation, horizontal or vertical mirroring, grid snapping, symmetry, and the navigator are available from the canvas and tool controls.
 - Tools are on the left tool bar. The **Tool** panel (below the brushes, beside the color panel) shows only the current tool's settings; choosing a tool brings it to the front, as does the "Tool" entry in the menu bar. View, grid, symmetry and sub view settings are under View → View, Grid and Symmetry….
 - The pen, eraser, blur and smudge tools each keep their own brush with its own size and settings: switching tools switches brushes, so changes made to the eraser never change the pen. Clicking a preset selects the tool that draws with it. Selection constrains painting, erasing, and supported filters. Transform operations include scaling, rotation, and mesh warp.
-- **Filter** menu: each item opens a window with its settings, a before/after preview of the part of the selected layer in view (at 100%), and **Apply**; the result applies to the selected layer (inside the selection, if any) and one Undo reverts it. While a filter, load or save is working a spinner shows over the canvas. Filters: **Blur** (Gaussian, Lens, Smooth that keeps edges, Motion with a direction; amount in pixels), **Sharpen** (amount and radius), **Reduce Noise**, **Tone Curve** (a smooth curve through five points), **Levels**, **Hue, Saturation, Brightness**, **Auto Levels**, **Color Grading** (15 looks with a strength), **Chromatic Aberration** (horizontal, vertical or diagonal, with an amount), **Mosaic**, **Add Noise** (color or monochrome), and **Line Width** (thicken or thin lines).
+- **Filter** menu: each item opens a window with its settings, a before/after preview of the selected layer (at 100%; it starts at the paint nearest the middle of the view, and dragging it shows another part), and **Apply**; the result applies to the selected layer (inside the selection, if any) and one Undo reverts it. While a filter, load or save is working a spinner shows over the canvas. Filters: **Blur** (Gaussian, Lens, Smooth that keeps edges, Motion with a direction; amount in pixels), **Sharpen** (amount and radius), **Reduce Noise**, **Tone Curve** (a smooth curve through five points), **Levels**, **Hue, Saturation, Brightness**, **Auto Levels**, **Color Grading** (15 looks with a strength), **Chromatic Aberration** (horizontal, vertical or diagonal, with an amount), **Mosaic**, **Add Noise** (color or monochrome), and **Line Width** (thicken or thin lines).
 - Tapping a tool shortcut key switches tools. Holding it switches only while it is held, and the previous tool comes back on release.
 - Right-click a brush preset to duplicate, export, or delete it.
 - **Brush Settings…** (in the brush panel, or right-click a preset) opens every setting of the brush in its own window. Its **Stroke feel** switch decides whether a line is reshaped after it is drawn (the tip preview, the end taper and the wet edge at pen-up); turned off, every part of the line is final the moment it appears. Every setting in this window belongs to that one brush. At the top are quick switches: stroke feel, **Wet edge**, **Pressure → size**, **Pressure → density**, and **Anti-aliasing** in four levels (None, Light, Normal, Strong; None gives hard pixel edges). The eraser no longer changes density with pressure by default.
@@ -74,6 +75,7 @@ The in-app Help window describes the current shortcuts. Shortcuts can be changed
 ## Input and troubleshooting
 
 - Windows Ink is the default tablet input. WinTab is an optional runtime backend when a compatible driver is installed. Standard window input remains available as a fallback.
+- If Efude closes unexpectedly, attach `%LOCALAPPDATA%\Efude\crash.log` to the bug report (it can contain folder names from your PC; check it first).
 - If pressure or tilt is missing, check the selected input backend and the tablet driver's support. Restart Efude after changing tablet backend settings.
 - If GPU compositing is unavailable or fails, Efude falls back to CPU compositing. Some tools and transformed canvas views currently use CPU processing and may be slower on large documents.
 - The response-time panel reports input-to-GPU-queue-completion measurements for the current session. It does not include display scan-out time, so it is not a complete measure of perceived pen-to-screen latency.
@@ -90,12 +92,13 @@ EfudeはWindowsを優先して開発している初期版のペイントソフ�
 
 ### インストール
 
-Windows MSIを使うとセットアップウィザードからインストールできます。ポータブルZIPはフォルダーに展開して `efude.exe` を起動します。別途インストーラーは必要ありません。配布物にはライセンスとサードパーティ告知のファイルが含まれます。
+Windows MSIを使うとセットアップウィザードからインストールできます。ポータブルZIPはフォルダーに展開して `efude.exe` を起動します。別途インストーラーは必要ありません。MSI版ではスタートメニューにEfudeが追加され、`.efude`ファイルをダブルクリックで開けます。配布物にはライセンスとサードパーティ告知のファイルが含まれます。
 
 ### 描画を始める
 
 1. Efudeを起動し、「新規」からキャンバスを作成します。ピクセル寸法と解像度を指定します。
    「ファイル → 開く」でEfude形式・PSD・画像のどれでも開けます（種類はファイルから自動で判断します）。PNG、JPEG、BMP、GIFは1枚のラスターレイヤーとして開き、`.efude`形式で保存できます。
+   エクスプローラーからウィンドウへドラッグ＆ドロップしたり、ダブルクリックや「プログラムから開く」で開くこともできます。Efudeが起動中ならそのウィンドウのタブで開き、すでに開いているファイルは二重に開かずそのタブを表示します。
 2. 左パネルでブラシを選び、ツール設定でサイズと色を決めて、キャンバス上をドラッグして描きます。
 3. 右のレイヤーパネルからラスターレイヤーやフォルダーを追加し、表示、不透明度、順序、ロック、マスクを操作します。
    新しいレイヤーは選択中のレイヤーのすぐ上に入ります。レイヤーの行をつかんでドラッグすると移動できます。ほかの行の上端・下端に落とすとその上・下へ、フォルダーの行の中ほどに落とすとそのフォルダーの中（中身のいちばん上）に入ります。キャンバスの重なり順は常にパネルの並びと同じで、上の行ほど手前です。
@@ -117,7 +120,7 @@ Windows MSIを使うとセットアップウィザードからインストール
 - マウスホイールで拡大縮小します。表示位置は、手のひらツール、スペースキーを押しながらのドラッグ、中ボタンのドラッグで移動できます。キャンバスの外側からでも動かせます。キャンバスの回転・反転、グリッド吸着、対称定規、ナビゲーターも利用できます。
 - ツールは左のツールバーにあります。「ツール」パネル（ブラシの下、カラーの隣）には今のツールの設定だけが表示され、ツールを選ぶと前面に出ます（メニュー行の「ツール」からも出せます）。表示・グリッド・対称定規・サブビューの設定は「表示 → 表示・グリッド・対称定規…」にあります。
 - ペン・消しゴム・ぼかし・指先の各ツールは、それぞれ自分のブラシ（サイズと設定を含む）を覚えています。ツールを切り替えるとブラシも切り替わるので、消しゴムの調整がペンに影響することはありません。プリセットをクリックすると、そのブラシで描くツールに切り替わります。選択範囲は描画、消去、対応フィルターの適用範囲を制限します。変形には拡大縮小、回転、メッシュ変形があります。
-- 「フィルター」メニューの項目を選ぶと、その設定ウィンドウが開きます。表示中の場所を等倍で「適用前／適用後」でプレビューし、「適用」で選んでいるレイヤー（選択範囲があればその中）に適用します。元に戻す1回で戻せます。フィルターや読み込み・保存の処理中は、キャンバスの上に「処理中…」の表示が出ます。フィルター: ぼかし（ガウス・レンズ・輪郭を残すスムーズ・方向を指定する移動、量はpx）、シャープ（量と半径）、ノイズ除去、トーンカーブ（5つの点を通るなめらかな曲線）、レベル補正、色相・彩度・明度、自動レベル補正、カラーグレーディング（15種類と強さ）、色収差（横・縦・斜めと量）、モザイク、ノイズ（カラー・モノクロ）、線の太さ（太らせる・細らせる）。
+- 「フィルター」メニューの項目を選ぶと、その設定ウィンドウが開きます。選んでいるレイヤーを等倍で「適用前／適用後」でプレビューし（画面の中央にいちばん近い、絵のある場所から始まり、ドラッグで動かせます）、「適用」で選んでいるレイヤー（選択範囲があればその中）に適用します。元に戻す1回で戻せます。フィルターや読み込み・保存の処理中は、キャンバスの上に「処理中…」の表示が出ます。フィルター: ぼかし（ガウス・レンズ・輪郭を残すスムーズ・方向を指定する移動、量はpx）、シャープ（量と半径）、ノイズ除去、トーンカーブ（5つの点を通るなめらかな曲線）、レベル補正、色相・彩度・明度、自動レベル補正、カラーグレーディング（15種類と強さ）、色収差（横・縦・斜めと量）、モザイク、ノイズ（カラー・モノクロ）、線の太さ（太らせる・細らせる）。
 - ツールのショートカットキーは、一度押すとそのツールに切り替わります。押し続けている間だけ切り替え、離すと元のツールに戻ることもできます。
 - ブラシプリセットを右クリックすると、複製・書き出し・削除ができます。
 - ブラシパネルの「ブラシの詳細設定…」（またはプリセットの右クリック）で、そのブラシの全設定を別ウィンドウで調整できます。「書き味」の「描いたあとで線を整える」をオフにすると、線は描いたその場で確定し、先端の仮表示・終わりの入り抜き・ペンを離したときのにじみ縁によって、あとから線が変わることがなくなります。このウィンドウの設定はすべてそのブラシだけのものです。上部に「にじみ縁」「筆圧で太さ」「筆圧で濃さ」のオンオフと、アンチエイリアス4段階（なし／弱／中／強。なしはピクセルのくっきりした縁）があります。消しゴムは初期状態で筆圧による濃さの変化がありません。
@@ -158,6 +161,7 @@ Windows MSIを使うとセットアップウィザードからインストール
 ### 入力とトラブルシューティング
 
 - タブレット入力はWindows Inkが標準です。対応ドライバーがある場合はWinTabも選択できます。通常のウィンドウ入力も代替として利用できます。
+- Efudeが突然終了した場合は、`%LOCALAPPDATA%\Efude\crash.log` を不具合報告に添えてください（PCのフォルダー名が含まれることがあるので、中身を確認してから添付してください）。
 - 筆圧や傾きが反映されない場合は、入力方式とタブレットドライバーの対応状況を確認してください。入力方式を変更した後はEfudeを再起動してください。
 - GPU合成が利用できない場合や失敗した場合、CPU合成に切り替わります。一部のツールや変形表示中のキャンバスはCPUで処理され、大きな作品では遅くなることがあります。
 - 応答速度パネルは、現在のセッションにおける入力からGPUキュー完了までを計測します。画面走査表示時間は含まないため、体感上のペンから画面までの遅延すべてを表す値ではありません。

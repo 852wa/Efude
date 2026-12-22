@@ -97,6 +97,17 @@ impl Default for FilterSettings {
 pub(crate) struct FilterDialog {
     kind: FilterKind,
     preview: Option<FilterPreview>,
+    place: Option<PreviewPlace>,
+    /// The preview is being dragged to another part of the layer.
+    panning: bool,
+}
+
+/// Which part of the layer the preview shows.
+struct PreviewPlace {
+    /// Layer, document state and view this place was chosen for.
+    chosen_for: (u64, u64, (i64, i64)),
+    /// Middle of the preview; `None` when nothing is painted on the layer.
+    center: Option<Vec2>,
 }
 
 struct FilterPreview {
@@ -110,7 +121,28 @@ impl FilterDialog {
         Self {
             kind,
             preview: None,
+            place: None,
+            panning: false,
         }
+    }
+
+    /// Moves the previewed part, as dragging the preview does.
+    fn pan(&mut self, delta: Vec2, document: Vec2) {
+        if let Some(center) = self.place.as_mut().and_then(|place| place.center.as_mut()) {
+            let half = Vec2::new(PREVIEW.0 as f32, PREVIEW.1 as f32) / 2.0;
+            let low = half.min(document / 2.0);
+            *center = (*center - delta).clamp(low, document - low);
+        }
+    }
+
+    #[cfg(test)]
+    pub(crate) fn preview_center(&self) -> Option<Vec2> {
+        self.place.as_ref().and_then(|place| place.center)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn pan_for_tests(&mut self, delta: Vec2, document: Vec2) {
+        self.pan(delta, document);
     }
 
     #[cfg(test)]
@@ -121,6 +153,65 @@ impl FilterDialog {
 
 /// Size of the preview (document pixels shown 1:1).
 const PREVIEW: (i64, i64) = (220, 165);
+
+/// Fainter paint than this does not draw the preview to it.
+const PREVIEW_MIN_ALPHA: u8 = 16;
+
+/// Top left corner of the preview when its middle is at `center`.
+fn preview_corner(center: Vec2, width: i64, height: i64) -> (i64, i64) {
+    let (pw, ph) = (PREVIEW.0.min(width), PREVIEW.1.min(height));
+    (
+        (center.x as i64 - pw / 2).clamp(0, width - pw),
+        (center.y as i64 - ph / 2).clamp(0, height - ph),
+    )
+}
+
+/// Where to preview `pixels`: at `view` if anything is painted there, else
+/// at the painted pixel nearest to it (`None` on an empty layer).
+fn preview_center(
+    pixels: &efude_canvas::TilePixels,
+    view: Vec2,
+    width: i64,
+    height: i64,
+) -> Option<Vec2> {
+    let painted = |x: i64, y: i64| pixels.pixel(x as u32, y as u32)[3] >= PREVIEW_MIN_ALPHA;
+    let (left, top) = preview_corner(view, width, height);
+    let (right, bottom) = ((left + PREVIEW.0).min(width), (top + PREVIEW.1).min(height));
+    if (top..bottom).any(|y| (left..right).any(|x| painted(x, y))) {
+        return Some(view);
+    }
+    let size = efude_canvas::TILE_SIZE as i64;
+    let (vx, vy) = (view.x as i64, view.y as i64);
+    let distance = |x: i64, y: i64| (x - vx).pow(2) + (y - vy).pow(2);
+    // Nearest tiles first, until no other tile can hold a closer pixel.
+    let mut tiles: Vec<_> = pixels
+        .tile_keys()
+        .into_iter()
+        .map(|(tx, ty)| (tx as i64 * size, ty as i64 * size))
+        .filter(|&(x, y)| x < width && y < height)
+        .map(|(x, y)| {
+            let (right, bottom) = ((x + size).min(width), (y + size).min(height));
+            let nearest = distance(vx.clamp(x, right - 1), vy.clamp(y, bottom - 1));
+            (nearest, x..right, y..bottom)
+        })
+        .collect();
+    tiles.sort_unstable_by_key(|(nearest, ..)| *nearest);
+    let mut best: Option<(i64, i64, i64)> = None;
+    for (nearest, xs, ys) in tiles {
+        if best.is_some_and(|(closest, ..)| closest <= nearest) {
+            break;
+        }
+        for y in ys {
+            for x in xs.clone() {
+                let d = distance(x, y);
+                if best.is_none_or(|(closest, ..)| d < closest) && painted(x, y) {
+                    best = Some((d, x, y));
+                }
+            }
+        }
+    }
+    best.map(|(_, x, y)| Vec2::new(x as f32, y as f32))
+}
 
 impl EfudeApp {
     /// Contents of the Filter menu.
@@ -254,8 +345,8 @@ impl EfudeApp {
                     ui.colored_label(
                         Color32::from_rgb(255, 205, 110),
                         self.text(
-                            "選んでいるレイヤーには適用できません（ロック・参照・フォルダー）",
-                            "The selected layer cannot be filtered (locked, reference or folder).",
+                            "選んでいるレイヤーには適用できません（ロック・参照・フォルダー・ベクター）",
+                            "The selected layer cannot be filtered (locked, reference, folder or vector).",
                         ),
                     );
                 }
@@ -502,9 +593,34 @@ impl EfudeApp {
         let operation = self.filter_operation(kind);
         let (dw, dh) = (self.doc.width as i64, self.doc.height as i64);
         let (pw, ph) = (PREVIEW.0.min(dw), PREVIEW.1.min(dh));
-        let left = (self.navigator_center.x as i64 - pw / 2).clamp(0, dw - pw);
-        let top = (self.navigator_center.y as i64 - ph / 2).clamp(0, dh - ph);
         let layer = &self.doc.layers[self.selected_layer];
+        let view = self
+            .navigator_center
+            .clamp(Vec2::ZERO, Vec2::new(dw as f32, dh as f32));
+        let chosen_for = (
+            layer.id,
+            self.history.state_token(),
+            (view.x as i64, view.y as i64),
+        );
+        let Some(dialog) = &mut self.filter_dialog else {
+            return;
+        };
+        if dialog
+            .place
+            .as_ref()
+            .is_none_or(|place| place.chosen_for != chosen_for)
+        {
+            dialog.place = Some(PreviewPlace {
+                chosen_for,
+                center: preview_center(&layer.pixels, view, dw, dh),
+            });
+        }
+        let panning = dialog.panning;
+        let Some(center) = dialog.place.as_ref().and_then(|place| place.center) else {
+            dialog.preview = None;
+            return;
+        };
+        let (left, top) = preview_corner(center, dw, dh);
         let key = format!(
             "{operation:?} {left} {top} {} {}",
             layer.id,
@@ -515,7 +631,9 @@ impl EfudeApp {
             .as_ref()
             .and_then(|dialog| dialog.preview.as_ref())
             .map(|preview| preview.key == key);
-        if current == Some(true) || (current.is_some() && ctx.input(|i| i.pointer.any_down())) {
+        if current == Some(true)
+            || (current.is_some() && !panning && ctx.input(|i| i.pointer.any_down()))
+        {
             return;
         }
         let margin = match operation {
@@ -564,10 +682,27 @@ impl EfudeApp {
         }
     }
 
-    fn filter_preview_ui(&self, ui: &mut egui::Ui) {
-        let Some(preview) = self.filter_dialog.as_ref().and_then(|d| d.preview.as_ref()) else {
+    fn filter_preview_ui(&mut self, ui: &mut egui::Ui) {
+        let Some(dialog) = &self.filter_dialog else {
             return;
         };
+        let Some(preview) = &dialog.preview else {
+            if dialog
+                .place
+                .as_ref()
+                .is_some_and(|place| place.center.is_none())
+            {
+                ui.colored_label(
+                    Color32::from_rgb(255, 205, 110),
+                    self.text(
+                        "選んでいるレイヤーには何も描かれていません。レイヤーパネルで絵のあるレイヤーを選んでください。",
+                        "Nothing is painted on the selected layer. Choose the layer with your picture in the layer panel.",
+                    ),
+                );
+            }
+            return;
+        };
+        let mut drag = None;
         ui.horizontal(|ui| {
             for (label, texture) in [
                 (self.text("適用前", "Before"), &preview.before),
@@ -579,18 +714,34 @@ impl EfudeApp {
                             .small()
                             .color(crate::layout::MUTED_TEXT),
                     );
-                    ui.image((texture.id(), texture.size_vec2()));
+                    let response = ui
+                        .add(
+                            egui::Image::new((texture.id(), texture.size_vec2()))
+                                .sense(egui::Sense::drag()),
+                        )
+                        .on_hover_and_drag_cursor(egui::CursorIcon::Grab);
+                    if response.dragged() {
+                        drag = Some(response.drag_delta());
+                    }
                 });
             }
         });
         ui.label(
             egui::RichText::new(self.text(
-                "プレビューは表示中の場所を等倍で表示しています。",
-                "The preview shows the part of the layer in view at 100%.",
+                "選んでいるレイヤーを等倍で表示しています。ドラッグで場所を動かせます。",
+                "The preview shows the selected layer at 100%. Drag it to see another part.",
             ))
             .small()
             .color(crate::layout::MUTED_TEXT),
         );
+        let document = Vec2::new(self.doc.width as f32, self.doc.height as f32);
+        if let Some(dialog) = &mut self.filter_dialog {
+            dialog.panning = drag.is_some();
+            if let Some(delta) = drag {
+                dialog.pan(delta, document);
+                ui.ctx().request_repaint();
+            }
+        }
     }
 
     /// A spinner over the canvas while a filter, load or save is working

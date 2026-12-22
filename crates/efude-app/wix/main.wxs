@@ -117,15 +117,13 @@
                                 Name='efude.exe'
                                 DiskId='1'
                                 Source='$(var.CargoTargetBinDir)\efude.exe'
-                                KeyPath='yes'>
-                                <Shortcut Id='EfudeStartMenuShortcut'
-                                    Directory='EfudeProgramMenuFolder'
-                                    Name='Efude'
-                                    WorkingDirectory='Bin'
-                                    Advertise='no'
-                                    Icon='EfudeIcon.ico'
-                                    IconIndex='0'/>
-                            </File>
+                                KeyPath='yes'/>
+                            <!-- Opens .efude files with a double-click. -->
+                            <ProgId Id='Efude.Document' Description='Efude Document' Icon='exe0' IconIndex='0'>
+                                <Extension Id='efude' ContentType='application/x-efude'>
+                                    <Verb Id='open' Command='Open' TargetFile='exe0' Argument='&quot;%1&quot;'/>
+                                </Extension>
+                            </ProgId>
                         </Component>
                     </Directory>
                     <!--
@@ -155,16 +153,22 @@
                     </Component>
                 </Directory>
             </Directory>
-            <Directory Id='CommonProgramsFolder'>
+            <!-- With InstallScope perMachine this is the Start menu of all users. -->
+            <Directory Id='ProgramMenuFolder'>
                 <Directory Id='EfudeProgramMenuFolder' Name='Efude'>
                     <Component Id='EfudeProgramMenuFolderComponent' Guid='*'>
+                        <Shortcut Id='EfudeStartMenuShortcut'
+                            Name='Efude'
+                            Target='[Bin]efude.exe'
+                            WorkingDirectory='Bin'
+                            Icon='EfudeIcon.ico'
+                            IconIndex='0'/>
                         <RemoveFolder Id='RemoveEfudeProgramMenuFolder' On='uninstall'/>
-                        <RegistryValue Root='HKLM'
-                            Key='Software\Hakoniwa\Efude'
-                            Name='Installed'
-                            Type='integer'
-                            Value='1'
-                            KeyPath='yes'/>
+                        <!--
+                          The installer checks (ICE38, ICE43) want a key under
+                          HKCU here, although the menu is shared by all users.
+                        -->
+                        <RegistryValue Root='HKCU' Key='Software\Hakoniwa\Efude' Name='installed' Type='integer' Value='1' KeyPath='yes'/>
                     </Component>
                 </Directory>
             </Directory>

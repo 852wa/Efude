@@ -1687,3 +1687,122 @@ fn control_points_of_vector_lines_can_be_dragged() {
     );
     assert_eq!(h.pixel(200, 150)[3], 0);
 }
+
+/// The part of the layer the open filter window previews.
+fn previewed(h: &Harness) -> Option<Vec2> {
+    h.app.filter_dialog.as_ref().unwrap().preview_center()
+}
+
+#[test]
+fn filter_preview_finds_the_paint() {
+    let mut h = Harness::new(1200, 900);
+    let open = || {
+        Some(crate::filters_ui::FilterDialog::open(
+            crate::filters_ui::FilterKind::Mosaic,
+        ))
+    };
+    // Nothing painted: a hint instead of two blank pictures.
+    h.app.filter_dialog = open();
+    h.frames(2);
+    assert_eq!(previewed(&h), None);
+    assert!(!h.app.filter_dialog.as_ref().unwrap().has_preview());
+    // Paint far from the middle of the view: the preview goes there.
+    h.fill_rect(20, 30, 60, 70, [0, 0, 0, 255]);
+    h.fill_rect(1100, 800, 1190, 890, [0, 0, 0, 255]);
+    h.app.filter_dialog = open();
+    h.frames(2);
+    assert_eq!(previewed(&h), Some(Vec2::new(1100.0, 800.0)));
+    assert!(h.app.filter_dialog.as_ref().unwrap().has_preview());
+    // Dragging moves it and stops at the edge of the canvas.
+    let document = Vec2::new(1200.0, 900.0);
+    let dialog = h.app.filter_dialog.as_mut().unwrap();
+    dialog.pan_for_tests(Vec2::new(100.0, 50.0), document);
+    h.frames(1);
+    assert_eq!(previewed(&h), Some(Vec2::new(1000.0, 750.0)));
+    let dialog = h.app.filter_dialog.as_mut().unwrap();
+    dialog.pan_for_tests(Vec2::splat(9999.0), document);
+    h.frames(1);
+    assert_eq!(previewed(&h), Some(Vec2::new(110.0, 82.5)));
+    // Paint in the middle of the view: the preview shows the view.
+    h.fill_rect(590, 440, 610, 460, [0, 0, 0, 255]);
+    h.app.filter_dialog = open();
+    h.frames(2);
+    assert_eq!(previewed(&h), Some(Vec2::new(600.0, 450.0)));
+}
+
+/// Runs frames until the I/O thread is idle.
+fn wait_for_io(h: &mut Harness) {
+    for _ in 0..500 {
+        h.frames(1);
+        if h.app.io_task_sender.busy.get() == 0 {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("I/O did not finish");
+}
+
+fn drop_files(h: &mut Harness, paths: &[&std::path::Path]) {
+    let input = egui::RawInput {
+        screen_rect: Some(Rect::from_min_size(Pos2::ZERO, SCREEN)),
+        dropped_files: paths
+            .iter()
+            .map(|path| egui::DroppedFile {
+                path: Some(path.to_path_buf()),
+                ..Default::default()
+            })
+            .collect(),
+        ..Default::default()
+    };
+    let app = &mut h.app;
+    let _ = h.ctx.run(input, |ctx| app.update_ui(ctx));
+}
+
+#[test]
+fn dropped_files_open_in_tabs_once() {
+    let dir = tempfile::tempdir().unwrap();
+    let (a, b) = (dir.path().join("a.efude"), dir.path().join("b.EFUDE"));
+    efude_io::save(&a, &Document::new(64, 48)).unwrap();
+    efude_io::save(&b, &Document::new(32, 16)).unwrap();
+    let mut h = Harness::new(100, 100);
+    h.fill_rect(0, 0, 10, 10, [0, 0, 0, 255]);
+    drop_files(&mut h, &[&a, &b, &a]);
+    wait_for_io(&mut h);
+    // The painted canvas stays; each file has one tab.
+    assert_eq!(h.app.tabs.slots.len(), 3);
+    assert_eq!((h.app.doc.width, h.app.doc.height), (32, 16));
+    // Dropping an open file shows its tab.
+    drop_files(&mut h, &[&a]);
+    wait_for_io(&mut h);
+    assert_eq!(h.app.tabs.slots.len(), 3);
+    assert_eq!((h.app.doc.width, h.app.doc.height), (64, 48));
+    // Other files are refused with a message.
+    drop_files(&mut h, &[&dir.path().join("notes.txt")]);
+    assert!(h.app.status.contains("notes.txt"), "{}", h.app.status);
+    assert_eq!(h.app.tabs.slots.len(), 3);
+}
+
+#[test]
+fn handed_over_files_wait_for_the_stroke_to_end() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("a.efude");
+    efude_io::save(&path, &Document::new(64, 48)).unwrap();
+    let mut h = Harness::new(100, 100);
+    let (sender, receiver) = file_channel();
+    h.app = std::mem::take(&mut h.app).with_files(receiver, &h.ctx);
+    h.frames(1);
+    let start = h.screen(Vec2::new(20.0, 20.0));
+    h.move_to(start);
+    h.button(true, egui::PointerButton::Primary);
+    assert!(sender.send(vec![path]));
+    h.move_to(h.screen(Vec2::new(60.0, 60.0)));
+    assert_eq!(h.app.doc.width, 100);
+    assert_eq!(h.app.external_files.len(), 1);
+    h.button(false, egui::PointerButton::Primary);
+    h.frames(1);
+    wait_for_io(&mut h);
+    assert_eq!(h.app.doc.width, 64);
+    assert_eq!(h.app.tabs.slots.len(), 2, "the drawing keeps its tab");
+    drop(h);
+    assert!(!sender.send(Vec::new()), "a closed app takes no files");
+}

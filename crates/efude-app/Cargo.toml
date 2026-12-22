@@ -12,6 +12,10 @@ efude-ui.workspace = true
 eframe = { path = "../../vendor/eframe-0.31.1", default-features = false, features = ["wgpu", "persistence", "x11", "wayland"] }
 egui-wgpu = { version = "0.31", default-features = false }
 wgpu.workspace = true
+rfd = "0.15"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { workspace = true, features = ["Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_RemoteDesktop", "Win32_System_Threading"] }
 
 [build-dependencies]
 winresource = { version = "0.1", default-features = false }
